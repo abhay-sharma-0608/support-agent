@@ -1,5 +1,7 @@
 # Support Agent
 
+**[Try the live demo](https://support-agent-blue-psi.vercel.app)**
+
 A customer support agent for a made-up online shop. It looks up orders and policies itself, and **asks staff before any
 refund or cancellation**. Every customer, order and policy here is invented.
 
