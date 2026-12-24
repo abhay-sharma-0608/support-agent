@@ -33,6 +33,8 @@ def start(path: str) -> ThreadingHTTPServer:
                 s = r["stmt"]
                 args = {a["name"]: plain(a["value"]) for a in s["named_args"]} if "named_args" in s else [plain(a) for a in s.get("args", [])]
                 try:
+                    if not s["sql"].strip():  # as the real Turso does
+                        raise sqlite3.Error("SQL string does not contain any statement")
                     c = db.execute(s["sql"], args)
                     rows = [[value(v) for v in row] for row in c.fetchall()]
                     results.append({"type": "ok", "response": {"type": "execute", "result": {

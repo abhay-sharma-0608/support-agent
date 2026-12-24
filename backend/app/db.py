@@ -97,7 +97,7 @@ def _transaction(begin: str) -> Iterator[sqlite3.Connection]:
 
 
 def _create(db: sqlite3.Connection) -> None:
-    for statement in SCHEMA.split(";"):
+    for statement in filter(str.strip, SCHEMA.split(";")):  # Turso refuses blank commands
         db.execute(statement)
     db.executemany("INSERT INTO customers VALUES (?, ?)", CUSTOMERS)
 
