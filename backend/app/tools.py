@@ -77,7 +77,8 @@ def _save_request(db, chat, kind: str, order_id: str, item_id: int | None, amoun
     details = "\n".join(text[:300] for (text,) in reversed(said.fetchall()))
     db.execute("INSERT INTO requests (chat_id, shop, kind, order_id, item_id, amount, reason, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                (chat["id"], chat["shop"], kind, order_id, item_id, amount, reason, details, now()))
-    return {"status": "waiting_for_staff", "amount": amount}
+    return {"status": "waiting_for_staff", "amount": amount,
+            "note": "Not approved yet. Say you have asked staff to review it and that they will reply in this chat. Don't say when, or that they will approve it."}
 
 
 def request_refund(db, chat, item_id: int, reason: str) -> dict:

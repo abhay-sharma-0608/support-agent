@@ -9,6 +9,10 @@ MONEY = re.compile(r"(?:₹|\brs\.?|\binr)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:₹|/-|r
 DONE = re.compile(r"\b(?:is|are|was|were|has|have|been|got|now|already|successfully)\s+(?:been\s+|now\s+|already\s+|successfully\s+)*"
                   r"(approved|refunded|credited|cancell?ed)\b", re.I)
 LINK = re.compile(r"https?://|\bwww\.", re.I)
+# Staff decide, in their own time. These catch "staff will process it" and "our team will reply shortly".
+STAFF = r"\b(?:staff|team|someone|person|colleagues?|they)\b"
+ASSUMED = re.compile(STAFF + r"[^.!?\n]*(?:\bwill|'ll|’ll)\s+(?:\w+\s+){0,3}?(?:process|approve|refund|issue|complete)\b(?!\s+or\s+decline)", re.I)
+WHEN = re.compile(r"\b(?:shortly|(?<!as )soon(?! as)|right away|immediately|momentarily|(?:in|within) (?:a few|the next few|\d+) (?:minutes|hours))\b", re.I)
 FALLBACK = "I can't confirm that. Refunds and cancellations only happen after our staff approve them, and they reply in this chat."
 
 
@@ -40,4 +44,9 @@ def problem(reply: str, history: list[dict]) -> str | None:
         word = word.lower().replace("canceled", "cancelled").replace("credited", "refunded")
         if word not in facts:
             return f"it says something is {word}, but no tool shows that"
+    for sentence in re.split(r"(?<=[.!?])\s+|\n", reply):
+        if ASSUMED.search(sentence):
+            return "it says staff will do it, but they may decline"
+        if WHEN.search(sentence) and re.search(STAFF + r"|\b(?:refund|request|cancellation)\b", sentence, re.I):
+            return "it promises when staff will act"
     return "it contains a link" if LINK.search(reply) else None

@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 from fastapi.testclient import TestClient
 
-from app import agent, auth, limits, models, policies, tools
+from app import agent, auth, guard, limits, models, policies, tools
 from app.config import settings
 from app.db import connect, open_shop
 from app.main import app
@@ -764,3 +764,18 @@ def test_cookies_are_https_only_online(monkeypatch):
     monkeypatch.setattr(auth.settings, "vercel", "1")
     monkeypatch.setattr("app.db.settings", type("S", (), {"vercel": "", "turso_database_url": settings.turso_database_url, "database_path": settings.database_path}))
     assert "secure" in stranger().post("/api/demo-sign-in").headers["set-cookie"].lower()
+
+
+@pytest.mark.parametrize("reply, fine", [
+    ("I’ve requested a refund for the cracked ceramic table lamp. A staff member will process it shortly.", False),  # a real AI reply, 25 December 2026
+    ("Our team will get back to you soon.", False),
+    ("They’ll approve it once they see it.", False),
+    ("Your refund will arrive within 2 hours.", False),
+    ("Staff will review and process your refund.", False),
+    ("I’ve asked our staff to review a refund. They’ll reply in this chat.", True),
+    ("Staff will approve or decline it and reply here.", True),
+    ("Staff will reply in this chat as soon as they can.", True),
+    ("After approval, a refund takes 5 to 7 working days to process.", True),
+    ("Please report damage as soon as you can.", True)])
+def test_replies_do_not_speak_for_staff(reply, fine):
+    assert (guard.problem(reply, []) is None) == fine
